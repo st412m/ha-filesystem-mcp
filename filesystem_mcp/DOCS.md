@@ -6,17 +6,21 @@ Runs [Everkeep](https://github.com/st412m/everkeep), an MCP server that gives an
 
 | Option | Default | What it does |
 |---|---|---|
-| `token` | empty | The secret in the connector URL. Leave it empty: the app generates one. |
+| `token` | empty | The key to the server: sent in the `Authorization: Bearer` header, carried in the secret path, or typed on the OAuth sign-in page. Leave it empty: the app generates one. |
 | `vault_path` | `/media/VAULT` | The one directory the server may touch, under `/media` or `/share`. |
 | `log_requests` | `false` | Log every request (method, path with the token masked, status, bytes, `MCP-Protocol-Version` header, user agent). |
 | `policy_page_users` | `[]` | Home Assistant users allowed to open the Vault policies page, by user name or user ID. Empty: every Home Assistant user. |
+| `text_charset_fallback` | `windows-1251` | Charset for plain text that is not valid UTF-8: such a file is read in it, and edits are written back in it. Empty: `windows-1251`. See [configuration](https://github.com/st412m/everkeep/blob/main/docs/configuration.md#keys). |
+| `oauth_public_url` | empty | The public HTTPS address of `/mcp`, exactly as entered in the client, such as `https://<your-host>/mcp`. Set: OAuth sign-in is on, see *Signing in with OAuth* below. Empty: off. |
+| `oauth_private_path` | `true` | With OAuth on, `false` turns the secret path off: `/private_<token>/mcp` then answers 404. |
+| `oauth_cimd` | `true` | With OAuth on, `false` makes apps register themselves instead of being looked up at their own address. Set it when Home Assistant cannot reach claude.ai. |
 
-Restart the app after changing an option, then reload the Configuration tab and check that the value stayed: an option that was typed but not saved looks the same until then. The start line in the log shows the vault in force: `everkeep 1.1.0 on 0.0.0.0:3100, vault /media/VAULT, …`.
+Restart the app after changing an option, then reload the Configuration tab and check that the value stayed: an option that was typed but not saved looks the same until then. The start line in the log shows the vault in force: `everkeep 1.3.0 on 0.0.0.0:3100, vault /media/VAULT, …`. A value Everkeep does not accept, such as an `oauth_public_url` that is not HTTPS or does not end in `/mcp`, stops the start, and the log says what is wrong.
 
 ## The token
 
-- **Empty field:** on the next start the app generates a token, writes it into the field and shows the connector path and the Bearer line once in the log.
-- **New token:** clear the field and restart. The connector URL changes: update it in every client.
+- **Empty field:** on the next start the app generates a token, writes it into the field and shows the secret path and the Bearer line once in the log.
+- **New token:** clear the field and restart. Update the token in every client; apps signed in with OAuth sign in again.
 - **Your own token** must be at least 32 characters of `A-Z a-z 0-9 . _ ~ -`.
 - **A token from 2.x:** `changeme` is replaced with a generated token on the first start of 3.0 (the log warns; the connector URL changes). A shorter token or one with other characters keeps working, with a warning in the log on every start; clear the field to get a generated one.
 
@@ -24,12 +28,25 @@ If the app cannot write the field, the token stays in the app's data and the log
 
 ## Connecting
 
-The server listens on port 3100.
+The server listens on port 3100. claude.ai connects from the internet, so publish port 3100 through a tunnel or a reverse proxy that terminates TLS; never without TLS. See [remote access](https://github.com/st412m/everkeep/blob/main/docs/remote-access.md).
 
-- **claude.ai and the Claude apps:** add a custom connector (**Settings → Connectors → Add custom connector**) with `https://<your-host>/private_<token>/mcp`. claude.ai connects from the internet, so publish port 3100 through a tunnel or a reverse proxy that terminates TLS; never without TLS. See [remote access](https://github.com/st412m/everkeep/blob/main/docs/remote-access.md).
+- **claude.ai and the Claude apps:** in claude.ai open **Customize → Connectors**, then **Add → Add custom connector**, with the URL `https://<your-host>/mcp`, and use the first of these your connector dialog offers:
+  1. the request header `Authorization` with the value `Bearer <token>`; where the dialog offers **API key** with **Send as** `Authorization: Bearer`, the token alone;
+  2. OAuth: no header, you sign in once on Everkeep's page with the token, see *Signing in with OAuth* below;
+  3. the secret path, for clients that cannot send headers: the URL `https://<your-host>/private_<token>/mcp`.
 - **Claude Code, Cursor and other clients:** `http://<ha-host>:3100/mcp` with the header `Authorization: Bearer <token>`.
 
-A wrong path or token gets an empty 404, a wrong Bearer token 401.
+A wrong path or token in the path gets an empty 404, a wrong Bearer token 401; with OAuth on, `/mcp` without the header gets 401 too.
+
+## Signing in with OAuth
+
+Set `oauth_public_url` to the address claude.ai uses, `https://<your-host>/mcp`, and restart. Then add the connector with that URL and no header. Claude opens Everkeep's sign-in page in the browser: enter the token from the app's Configuration tab and approve. The tunnel or reverse proxy must pass the OAuth paths as well as `/mcp`: [what a proxy or tunnel must pass](https://github.com/st412m/everkeep/blob/main/docs/oauth.md#what-a-proxy-or-tunnel-must-pass).
+
+- **Home Assistant cannot reach claude.ai** (from some regions claude.ai redirects every request): the sign-in page says `Unknown app` and suggests `oauth.cimd`. Set `oauth_cimd` to `false`, restart, wait five minutes and add the connector again.
+- **Ending sign-ins:** a new token ends all of them (see *The token* above). One at a time: [listing and ending sign-ins](https://github.com/st412m/everkeep/blob/main/docs/oauth.md#listing-and-ending-sign-ins), with the commands run in the app's container.
+- The sign-ins are kept in the app's data, so a backup of the app includes them.
+
+More: [Signing in with OAuth](https://github.com/st412m/everkeep/blob/main/docs/oauth.md).
 
 ## Where to put the vault
 
@@ -64,17 +81,18 @@ More: [write policies](https://github.com/st412m/everkeep/blob/main/docs/policie
 ## Upgrading from 2.x
 
 - The connector URL stays the same unless the token was `changeme`.
-- The tools keep their names, except `read_file`, the old alias of `read_text_file`, which is gone since 3.1.0; existing markers and trash keep working; the vault is not seeded again.
-- Since 3.1.0 `read_media_file` no longer takes a PDF page (`plan.pdf#3`); a PDF page as a picture is `read_pdf_page`.
+- The tools keep their names, except the old alias of `read_text_file`, which is gone since 3.1.0; existing markers and trash keep working; the vault is not seeded again.
+- Since 3.1.0 `read_media_file` no longer takes a PDF page number after `#`; a PDF page as a picture is `read_pdf_page`.
 - New: documents (PDF, Word, Excel and more) read as text, `Authorization: Bearer` as a second way in, refusals that name the policy editor instead of Samba.
 - After the update, refresh the connector's tool list in the client and start a new chat.
 
 ## Backups
 
-Home Assistant backups of the app include the token and settings, not the document cache, which is rebuilt when needed.
+Home Assistant backups of the app include the token, the settings and the OAuth sign-ins, not the document cache, which is rebuilt when needed.
 
 ## Links
 
 - [Everkeep documentation](https://github.com/st412m/everkeep/tree/main/docs): [tools](https://github.com/st412m/everkeep/blob/main/docs/tools.md), [documents](https://github.com/st412m/everkeep/blob/main/docs/documents.md), [sqlite](https://github.com/st412m/everkeep/blob/main/docs/sqlite.md), [security](https://github.com/st412m/everkeep/blob/main/docs/security.md), [troubleshooting](https://github.com/st412m/everkeep/blob/main/docs/troubleshooting.md)
+- [Privacy policy](https://github.com/st412m/everkeep/blob/main/PRIVACY.md): the server's. The app itself talks only to the Home Assistant Supervisor, to save the token into its option.
 - [Changelog](https://github.com/st412m/ha-filesystem-mcp/blob/main/filesystem_mcp/CHANGELOG.md)
 - [License (MIT)](https://github.com/st412m/ha-filesystem-mcp/blob/main/LICENSE)

@@ -31,7 +31,7 @@ Find **Filesystem MCP Server** in the store and select **Install**. In **Configu
 
 **3. Start**
 
-Select **Start**. On the first start the app generates a token, writes it into the `token` field and shows the connector path once in the log. Into a vault without `CLAUDE.md` or `AGENTS.md` it also writes a starter `CLAUDE.md` and a starter write policy, once; the assistant sets the vault up with you from there.
+Select **Start**. On the first start the app generates a token, writes it into the `token` field and shows the secret path and the Bearer line once in the log. Into a vault without `CLAUDE.md` or `AGENTS.md` it also writes a starter `CLAUDE.md` and a starter write policy, once; the assistant sets the vault up with you from there.
 
 ## Configuration
 
@@ -41,10 +41,14 @@ Select **Start**. On the first start the app generates a token, writes it into t
 | `vault_path` | `/media/VAULT` | The one directory the server may touch — anywhere under `/media` or `/share`. |
 | `log_requests` | `false` | Log one line per request (token masked) for debugging connectors. |
 | `policy_page_users` | `[]` | Home Assistant users allowed to open the Vault policies page, by user name or user ID. Empty: every Home Assistant user. |
+| `text_charset_fallback` | `windows-1251` | Charset for plain text that is not valid UTF-8. |
+| `oauth_public_url` | empty | The public HTTPS address of `/mcp`; set, it turns OAuth sign-in on. |
+| `oauth_private_path` | `true` | With OAuth on, `false` turns the secret path off. |
+| `oauth_cimd` | `true` | With OAuth on, `false` when Home Assistant cannot reach claude.ai. |
 
 ## Connecting
 
-- **claude.ai and the Claude apps:** `https://<your-host>/private_<token>/mcp` as a custom connector (**Settings → Connectors → Add custom connector**). claude.ai connects from the internet, so port 3100 must be reachable through HTTPS: a tunnel or a reverse proxy, see [remote access](https://github.com/st412m/everkeep/blob/main/docs/remote-access.md).
+- **claude.ai and the Claude apps:** a custom connector (**Customize → Connectors**, **Add → Add custom connector**) with `https://<your-host>/mcp` and the header `Authorization: Bearer <token>`; or with OAuth sign-in; or, for clients that cannot send headers, `https://<your-host>/private_<token>/mcp`. See [connecting](filesystem_mcp/DOCS.md#connecting). claude.ai connects from the internet, so port 3100 must be reachable through HTTPS: a tunnel or a reverse proxy, see [remote access](https://github.com/st412m/everkeep/blob/main/docs/remote-access.md).
 - **Claude Code, Cursor and other clients:** `http://<ha-host>:3100/mcp` with the header `Authorization: Bearer <token>`.
 
 The token is a password: anyone who has it can read and change the vault.
@@ -54,6 +58,7 @@ The token is a password: anyone who has it can read and change the vault.
 - [App documentation](filesystem_mcp/DOCS.md) — options, connecting, the Vault policies page, upgrading from 2.x
 - [Everkeep documentation](https://github.com/st412m/everkeep/tree/main/docs) — tools, write policies, documents, SQLite, security, troubleshooting
 - [Changelog](filesystem_mcp/CHANGELOG.md)
+- [Privacy policy](https://github.com/st412m/everkeep/blob/main/PRIVACY.md)
 
 ## Reporting problems
 

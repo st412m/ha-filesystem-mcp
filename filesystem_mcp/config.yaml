@@ -27,9 +27,17 @@ options:
   token: ""
   vault_path: "/media/VAULT"
   policy_page_users: []
+  text_charset_fallback: "windows-1251"
+  oauth_public_url: ""
+  oauth_private_path: true
+  oauth_cimd: true
 schema:
   log_requests: bool
   token: str?
   vault_path: str
   policy_page_users:
     - str
+  text_charset_fallback: str?
+  oauth_public_url: str?
+  oauth_private_path: bool
+  oauth_cimd: bool
