@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.3.0 — 2026-12-13
+
+Server: everkeep 1.3.0
+
+### Added
+- OAuth sign-in for connectors: options `oauth_public_url`, `oauth_private_path` and `oauth_cimd`. With `oauth_public_url` set to the public address of `/mcp`, claude.ai signs in once on Everkeep's sign-in page with the token from the Configuration tab, and the connector keeps no token. Off by default; the Bearer header and the URL with the token keep working.
+- Option `text_charset_fallback` (default `windows-1251`): plain text that is not valid UTF-8 is read, searched and edited in this charset and written back in it.
+- `grep_files` searches text files up to 1 GiB, reading them line by line; before, it skipped files over 20 MB.
+- Every refused request (status 400 or higher) writes one line to the log, without the token.
+- Links to the privacy policy.
+
+### Changed
+- The documentation connects claude.ai with the `Authorization: Bearer` header first, then OAuth, then the URL with the token, which stays for clients that cannot send headers. The log calls that URL the secret path.
+
+### Fixed
+- An edit or overwrite of a text file that is not valid UTF-8 (windows-1251, for example) no longer replaces its non-UTF-8 bytes with `�`, and a change made outside the app to such bytes now changes the file's `rev`.
+
 ## 3.2.0 — 2026-11-23
 
 Server: everkeep 1.2.0
