@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.4.0 — 2026-12-17
+
+Server: everkeep 1.4.0
+
+### Added
+- Files from the chat, both off by default. Option `save_attachments`: a file attached in ChatGPT is saved into the vault, exactly as ChatGPT passes it on (it compresses most photos). Option `upload_links`: the assistant makes a link to an upload page for one folder of the vault, valid for 15 minutes and for up to 20 files, for a phone, a computer, Claude or an agent with `curl`. A file already in the vault is never replaced.
+- Options `attachment_hosts` (extra hosts to download attachments from), `upload_public_url` (the public address upload links start with) and `max_attachment_mb` (default 100, the largest file either feature saves).
+- Downloads and uploads in progress wait in the app's data, in `incoming`, which is left out of backups.
+
+### Changed
+- `read_media_file` shows a JPEG or PNG over 1.5 MB to the assistant as a reduced copy, at most 2000 px on the long side; the file in the vault is unchanged.
+- A path outside the vault is refused with the vault named.
+
 ## 3.3.0 — 2026-12-13
 
 Server: everkeep 1.3.0

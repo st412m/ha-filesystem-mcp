@@ -16,15 +16,25 @@ if [ "${TOKEN}" = "null" ]; then TOKEN=""; fi
 # into the file. An empty text_charset_fallback leaves Everkeep's default.
 # OAuth is on only with oauth_public_url set; oauth_private_path and
 # oauth_cimd go into it only when false (Everkeep's defaults are true).
+# Files from the chat: save_attachments and upload_links always as booleans;
+# attachment_hosts and upload_public_url only when not empty;
+# max_attachment_mb as max_attachment_bytes. An option missing from
+# options.json (stored by an older version) or null takes its default here,
+# so no key is ever null.
 # Everkeep checks the values and stops with a message naming a bad one.
 export EVERKEEP_VAULT="${VAULT_PATH}"
 export EVERKEEP_STATE_DIR=/data
 export EVERKEEP_CONFIG=/data/everkeep.json
 jq '{
   log_requests: (.log_requests == true),
-  policy_page: {mode: "ha-ingress", port: 3101, users: (.policy_page_users // [])}
+  policy_page: {mode: "ha-ingress", port: 3101, users: (.policy_page_users // [])},
+  save_attachments: (.save_attachments == true),
+  upload_links: (.upload_links == true),
+  max_attachment_bytes: ((.max_attachment_mb // 100) * 1048576)
 }
 + (if (.text_charset_fallback // "") != "" then {text_charset_fallback: .text_charset_fallback} else {} end)
++ (if (.attachment_hosts // []) != [] then {attachment_hosts: .attachment_hosts} else {} end)
++ (if (.upload_public_url // "") != "" then {upload_public_url: .upload_public_url} else {} end)
 + (if (.oauth_public_url // "") != "" then {oauth: (
     {public_url: .oauth_public_url}
     + (if .oauth_private_path == false then {private_path: false} else {} end)

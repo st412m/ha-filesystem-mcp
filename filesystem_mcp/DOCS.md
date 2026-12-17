@@ -14,12 +14,17 @@ Runs [Everkeep](https://github.com/st412m/everkeep), an MCP server that gives an
 | `oauth_public_url` | empty | The public HTTPS address of `/mcp`, exactly as entered in the client, such as `https://<your-host>/mcp`. Set: OAuth sign-in is on, see *Signing in with OAuth* below. Empty: off. |
 | `oauth_private_path` | `true` | With OAuth on, `false` turns the secret path off: `/private_<token>/mcp` then answers 404. |
 | `oauth_cimd` | `true` | With OAuth on, `false` makes apps register themselves instead of being looked up at their own address. Set it when Home Assistant cannot reach claude.ai. |
+| `save_attachments` | `false` | `true`: files attached in ChatGPT can be saved into the vault. See *Files from the chat* below. |
+| `attachment_hosts` | `[]` | Extra host names to download attachments from, for clients other than ChatGPT. Add only hosts you trust. |
+| `upload_links` | `false` | `true`: the assistant can make a link to an upload page for one folder of the vault. See *Files from the chat* below. |
+| `upload_public_url` | empty | The public address upload links start with, without `/mcp`, such as `https://<your-host>`. Empty: `oauth_public_url` without `/mcp` when OAuth is on, else the address the client connected to. |
+| `max_attachment_mb` | `100` | The largest file either feature saves, in MB (1–2048). |
 
-Restart the app after changing an option, then reload the Configuration tab and check that the value stayed: an option that was typed but not saved looks the same until then. The start line in the log shows the vault in force: `everkeep 1.3.0 on 0.0.0.0:3100, vault /media/VAULT, …`. A value Everkeep does not accept, such as an `oauth_public_url` that is not HTTPS or does not end in `/mcp`, stops the start, and the log says what is wrong.
+Restart the app after changing an option, then reload the Configuration tab and check that the value stayed: an option that was typed but not saved looks the same until then. The start line in the log shows the vault in force: `everkeep 1.4.0 on 0.0.0.0:3100, vault /media/VAULT, …`. A value Everkeep does not accept, such as an `oauth_public_url` that is not HTTPS or does not end in `/mcp`, stops the start, and the log says what is wrong.
 
 ## The token
 
-- **Empty field:** on the next start the app generates a token, writes it into the field and shows the secret path and the Bearer line once in the log.
+- **Empty field:** on the next start the app generates a token, writes it into the field and shows the secret path and the Bearer line once in the log. Reload the Configuration tab before you change other options: a tab opened before the first start still has the empty field, and saving it makes the app generate another token.
 - **New token:** clear the field and restart. Update the token in every client; apps signed in with OAuth sign in again.
 - **Your own token** must be at least 32 characters of `A-Z a-z 0-9 . _ ~ -`.
 - **A token from 2.x:** `changeme` is replaced with a generated token on the first start of 3.0 (the log warns; the connector URL changes). A shorter token or one with other characters keeps working, with a warning in the log on every start; clear the field to get a generated one.
@@ -47,6 +52,21 @@ Set `oauth_public_url` to the address claude.ai uses, `https://<your-host>/mcp`,
 - The sign-ins are kept in the app's data, so a backup of the app includes them.
 
 More: [Signing in with OAuth](https://github.com/st412m/everkeep/blob/main/docs/oauth.md).
+
+## Files from the chat
+
+Two switches on the Configuration tab put files from a chat into the vault. Both are off by default.
+
+- **`save_attachments`:** attach a file in ChatGPT and say "save it to the vault". Documents arrive unchanged. ChatGPT compresses most photos before it passes them on; for the original, use the upload page.
+- **`upload_links`:** ask the assistant for an upload page, for example "open the upload page for the garden project". You get a link; open it on a phone or a computer and choose files. A link works for 15 minutes and takes up to 20 files. This is also the way for Claude, which does not pass attached files on.
+
+After turning a switch on, restart the app. ChatGPT keeps the old list of tools: refresh the tools of the plugin, or remove the plugin and add it again.
+
+Files go into the folder `files` of the project the chat is about, unless your vault's `CLAUDE.md` names another place. A file already in the vault is never replaced.
+
+The upload page opens from the address the link starts with. Inside your home network `http://<ha-host>:3100` works when the client connects to the app that way. To open the page from outside, the app needs a public address (a tunnel or a reverse proxy), and that proxy must pass `/upload/` as well as `/mcp`. If the link starts with a home-only address, set `upload_public_url`.
+
+More, including photos and problems: [Files from the chat](https://github.com/st412m/everkeep/blob/main/docs/files-from-chat.md).
 
 ## Where to put the vault
 
@@ -88,7 +108,7 @@ More: [write policies](https://github.com/st412m/everkeep/blob/main/docs/policie
 
 ## Backups
 
-Home Assistant backups of the app include the token, the settings and the OAuth sign-ins, not the document cache, which is rebuilt when needed.
+Home Assistant backups of the app include the token, the settings and the OAuth sign-ins, not the document cache, which is rebuilt when needed, and not the files still being downloaded or uploaded.
 
 ## Links
 
