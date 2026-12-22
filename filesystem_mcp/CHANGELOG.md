@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.5.0 — 2026-12-22
+
+Server: everkeep 1.5.0
+
+### Added
+- `download_links`, off by default, lets the assistant give you a direct link to a vault file or a page where you can download several files as a ZIP. Anyone with the link can use it for up to 60 minutes. A restart ends all download links.
+- You can unpack a ZIP into its own folder when saving an attachment from ChatGPT or using the upload page.
+
+### Changed
+- `upload_public_url` sets the address for both upload and download links. If your proxy passes only chosen paths, also pass `/download/` and everything below it when `download_links` is on. If you use a prefix, put it first, for example `/everkeep/download/`.
+- Extracted text from HTML with an internal subset in its DOCTYPE no longer has a stray `]>`.
+- The Home Assistant base image is now `3.24-2026.11.1` with Alpine 3.24, Bashio 0.20.0, s6-overlay 3.2.3.2, jemalloc 5.4.0 and updated Alpine packages when the base image is built.
+
+### Fixed
+- Fixed OAuth sign-in from ChatGPT, which showed `Unknown app` when it used its client metadata document.
+- If an attachment or upload fails while being copied into the vault, the app leaves a file another writer put at that destination alone.
+
+After turning on `download_links`, restart the app and refresh the tool list in your client.
+
 ## 3.4.0 — 2026-12-17
 
 Server: everkeep 1.4.0

@@ -1,6 +1,6 @@
 # Filesystem MCP Server — Home Assistant App
 
-A Home Assistant app that runs [Everkeep](https://github.com/st412m/everkeep) on your Home Assistant server: one folder (the "vault") under `/media` or `/share` that Claude and other AI clients read and edit through the [Model Context Protocol](https://modelcontextprotocol.io), under write policies you set on the **Vault policies** page in the sidebar. The tools read, search and edit text files, read PDF, Word, Excel and other documents, and query SQLite databases read-only. Drop contracts, invoices or manuals into the vault as they are, and the assistant searches all of them at once and tells you the file and the page where it found the answer. Files attached in ChatGPT, or sent from a phone through an upload link, can go straight into the vault (off by default).
+A Home Assistant app that runs [Everkeep](https://github.com/st412m/everkeep) on your Home Assistant server: one folder (the "vault") under `/media` or `/share` that Claude and other AI clients read and edit through the [Model Context Protocol](https://modelcontextprotocol.io), under write policies you set on the **Vault policies** page in the sidebar. The tools read, search and edit text files, read PDF, Word, Excel and other documents, and query SQLite databases read-only. Drop contracts, invoices or manuals into the vault as they are, and the assistant searches all of them at once and tells you the file and the page where it found the answer. Files attached in ChatGPT, or sent from a phone through an upload link, can go straight into the vault, and the assistant can give you a link to download files from the vault. These options are off by default.
 
 Home Assistant's built-in MCP Server integration exposes entities and Assist. This app exposes files instead, and the two work side by side.
 
@@ -44,7 +44,9 @@ Select **Start**. On the first start the app generates a token, writes it into t
 | `text_charset_fallback` | `windows-1251` | Charset for plain text that is not valid UTF-8. |
 | `oauth_public_url` | empty | The public HTTPS address of `/mcp`; set, it turns OAuth sign-in on. |
 | `oauth_private_path` | `true` | With OAuth on, `false` turns the secret path off. |
-| `oauth_cimd` | `true` | With OAuth on, `false` when Home Assistant cannot reach claude.ai. |
+| `oauth_cimd` | `true` | With OAuth on, set to `false` if Home Assistant cannot reach an app's client metadata, for example on claude.ai or chatgpt.com. |
+
+The options for sending files to and from the vault are in [Files from the chat](filesystem_mcp/DOCS.md#files-from-the-chat).
 
 ## Connecting
 

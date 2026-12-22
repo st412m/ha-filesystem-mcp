@@ -1,6 +1,6 @@
 # Home Assistant app image. The Supervisor builds it from this folder; the
 # server, Everkeep, comes from npm, pinned below.
-FROM ghcr.io/home-assistant/base:3.24-2026.08.0
+FROM ghcr.io/home-assistant/base:3.24-2026.11.1
 
 # The version has one source: config.yaml -> BUILD_VERSION (passed by the
 # Supervisor) -> the label below and APP_VERSION, read by run.sh for the
@@ -25,7 +25,7 @@ ENV APP_VERSION=${BUILD_VERSION}
 RUN apk add --no-cache nodejs npm poppler-utils sqlite jq \
     && mkdir -p /opt/everkeep \
     && cd /opt/everkeep \
-    && npm install --ignore-scripts --omit=optional --no-package-lock --no-save everkeep@1.4.0 \
+    && npm install --ignore-scripts --omit=optional --no-package-lock --no-save everkeep@1.5.0 \
     && ln -s /opt/everkeep/node_modules/.bin/everkeep /usr/local/bin/everkeep \
     && npm cache clean --force \
     && { rmdir /opt/everkeep/node_modules/@napi-rs 2>/dev/null || true; } \

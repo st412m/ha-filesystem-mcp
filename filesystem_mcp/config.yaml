@@ -1,6 +1,6 @@
 name: "Filesystem MCP Server"
 description: "MCP server for reading/writing files via Model Context Protocol"
-version: "3.4.0"
+version: "3.5.0"
 slug: filesystem_mcp
 url: "https://github.com/st412m/ha-filesystem-mcp"
 init: false
@@ -19,7 +19,8 @@ map:
   - media:rw
   - share:rw
 # The document cache in /data/doc-cache is rebuilt on demand, and
-# /data/incoming holds downloads and uploads in progress: both kept out of
+# /data/incoming holds downloads and uploads in progress and files unpacked
+# from a ZIP before they go into the vault. Both directories are kept out of
 # backups. The token and everkeep.json stay in.
 backup_exclude:
   - doc-cache
@@ -36,6 +37,7 @@ options:
   save_attachments: false
   attachment_hosts: []
   upload_links: false
+  download_links: false
   upload_public_url: ""
   max_attachment_mb: 100
 schema:
@@ -52,5 +54,6 @@ schema:
   attachment_hosts:
     - str
   upload_links: bool
+  download_links: bool
   upload_public_url: str?
   max_attachment_mb: int(1,2048)

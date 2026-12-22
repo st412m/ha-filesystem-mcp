@@ -13,14 +13,15 @@ Runs [Everkeep](https://github.com/st412m/everkeep), an MCP server that gives an
 | `text_charset_fallback` | `windows-1251` | Charset for plain text that is not valid UTF-8: such a file is read in it, and edits are written back in it. Empty: `windows-1251`. See [configuration](https://github.com/st412m/everkeep/blob/main/docs/configuration.md#keys). |
 | `oauth_public_url` | empty | The public HTTPS address of `/mcp`, exactly as entered in the client, such as `https://<your-host>/mcp`. Set: OAuth sign-in is on, see *Signing in with OAuth* below. Empty: off. |
 | `oauth_private_path` | `true` | With OAuth on, `false` turns the secret path off: `/private_<token>/mcp` then answers 404. |
-| `oauth_cimd` | `true` | With OAuth on, `false` makes apps register themselves instead of being looked up at their own address. Set it when Home Assistant cannot reach claude.ai. |
+| `oauth_cimd` | `true` | With OAuth on, `false` makes apps register themselves. Set it when Home Assistant cannot reach an app's client metadata, for example on claude.ai or chatgpt.com. |
 | `save_attachments` | `false` | `true`: files attached in ChatGPT can be saved into the vault. See *Files from the chat* below. |
 | `attachment_hosts` | `[]` | Extra host names to download attachments from, for clients other than ChatGPT. Add only hosts you trust. |
 | `upload_links` | `false` | `true`: the assistant can make a link to an upload page for one folder of the vault. See *Files from the chat* below. |
-| `upload_public_url` | empty | The public address upload links start with, without `/mcp`, such as `https://<your-host>`. Empty: `oauth_public_url` without `/mcp` when OAuth is on, else the address the client connected to. |
-| `max_attachment_mb` | `100` | The largest file either feature saves, in MB (1–2048). |
+| `download_links` | `false` | `true`: the assistant can make a link to download files from the vault. See *Files from the chat* below. |
+| `upload_public_url` | empty | The public address upload and download links start with, without `/mcp`, such as `https://<your-host>`. Empty: `oauth_public_url` without `/mcp` when OAuth is on, else the address the client connected to. |
+| `max_attachment_mb` | `100` | The largest attachment or upload the app accepts, in MB (1–2048), measured before any ZIP unpacking. Unpacking has its own limits of 2000 files and 1 GiB unpacked. |
 
-Restart the app after changing an option, then reload the Configuration tab and check that the value stayed: an option that was typed but not saved looks the same until then. The start line in the log shows the vault in force: `everkeep 1.4.0 on 0.0.0.0:3100, vault /media/VAULT, …`. A value Everkeep does not accept, such as an `oauth_public_url` that is not HTTPS or does not end in `/mcp`, stops the start, and the log says what is wrong.
+Restart the app after changing an option, then reload the Configuration tab and check that the value stayed: an option that was typed but not saved looks the same until then. The start line in the log shows the vault in force: `everkeep 1.5.0 on 0.0.0.0:3100, vault /media/VAULT, …`. A value Everkeep does not accept, such as an `oauth_public_url` that is not HTTPS or does not end in `/mcp`, stops the start, and the log says what is wrong.
 
 ## The token
 
@@ -47,7 +48,7 @@ A wrong path or token in the path gets an empty 404, a wrong Bearer token 401; w
 
 Set `oauth_public_url` to the address claude.ai uses, `https://<your-host>/mcp`, and restart. Then add the connector with that URL and no header. Claude opens Everkeep's sign-in page in the browser: enter the token from the app's Configuration tab and approve. The tunnel or reverse proxy must pass the OAuth paths as well as `/mcp`: [what a proxy or tunnel must pass](https://github.com/st412m/everkeep/blob/main/docs/oauth.md#what-a-proxy-or-tunnel-must-pass).
 
-- **Home Assistant cannot reach claude.ai** (from some regions claude.ai redirects every request): the sign-in page says `Unknown app` and suggests `oauth.cimd`. Set `oauth_cimd` to `false`, restart, wait five minutes and add the connector again.
+- **Home Assistant cannot reach claude.ai or chatgpt.com.** The sign-in page says `Unknown app`. From some regions, claude.ai redirects the request and chatgpt.com can return HTTP 403. For that 403, the sign-in page says `client metadata document: status 403`. Set `oauth_cimd` to `false`, restart and add the connector again. For Claude, wait about five minutes before adding it again.
 - **Ending sign-ins:** a new token ends all of them (see *The token* above). One at a time: [listing and ending sign-ins](https://github.com/st412m/everkeep/blob/main/docs/oauth.md#listing-and-ending-sign-ins), with the commands run in the app's container.
 - The sign-ins are kept in the app's data, so a backup of the app includes them.
 
@@ -55,16 +56,19 @@ More: [Signing in with OAuth](https://github.com/st412m/everkeep/blob/main/docs/
 
 ## Files from the chat
 
-Two switches on the Configuration tab put files from a chat into the vault. Both are off by default.
+Three switches on the Configuration tab let you send files to the vault and get them back. All three are off by default.
 
 - **`save_attachments`:** attach a file in ChatGPT and say "save it to the vault". Documents arrive unchanged. ChatGPT compresses most photos before it passes them on; for the original, use the upload page.
 - **`upload_links`:** ask the assistant for an upload page, for example "open the upload page for the garden project". You get a link; open it on a phone or a computer and choose files. A link works for 15 minutes and takes up to 20 files. This is also the way for Claude, which does not pass attached files on.
+- **`download_links`:** ask the assistant for a file, for example "give me plan.pdf from the vault, I want to save it". You get a direct link for one file or a page with a ZIP for several, up to 2000 files. Anyone with the link can download those files for up to 60 minutes. Restarting the app ends all download links.
+
+ChatGPT can save a ZIP as it is or unpack it into a folder, and asks which if you haven't said. On the upload page, choose **Unpack ZIP files** to unpack them. 7z and RAR files are saved as they are.
 
 After turning a switch on, restart the app. ChatGPT keeps the old list of tools: refresh the tools of the plugin, or remove the plugin and add it again.
 
 Files go into the folder `files` of the project the chat is about, unless your vault's `CLAUDE.md` names another place. A file already in the vault is never replaced.
 
-The upload page opens from the address the link starts with. Inside your home network `http://<ha-host>:3100` works when the client connects to the app that way. To open the page from outside, the app needs a public address (a tunnel or a reverse proxy), and that proxy must pass `/upload/` as well as `/mcp`. If the link starts with a home-only address, set `upload_public_url`.
+Inside your home network `http://<ha-host>:3100` works when the client connects to the app that way. To open upload and download links from outside, the app needs a public address (a tunnel or a reverse proxy). A proxy that passes only chosen paths must pass `/upload/` and everything below it for upload links, and `/download/` and everything below it for download links, as well as `/mcp`. If the app is served under a prefix, put the prefix first, for example `/everkeep/upload/` and `/everkeep/download/`. Set `upload_public_url` to the public address with the prefix, such as `https://<your-host>/everkeep`. You can leave it empty if `oauth_public_url` already includes the prefix. If either kind of link starts with a home-only address, set `upload_public_url` to the public address.
 
 More, including photos and problems: [Files from the chat](https://github.com/st412m/everkeep/blob/main/docs/files-from-chat.md).
 
@@ -108,7 +112,7 @@ More: [write policies](https://github.com/st412m/everkeep/blob/main/docs/policie
 
 ## Backups
 
-Home Assistant backups of the app include the token, the settings and the OAuth sign-ins, not the document cache, which is rebuilt when needed, and not the files still being downloaded or uploaded.
+Home Assistant backups of the app include the token, the settings and the OAuth sign-ins. They leave out the document cache, which is rebuilt when needed, and the temporary files from downloads, uploads and ZIP unpacking.
 
 ## Links
 

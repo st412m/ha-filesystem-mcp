@@ -16,7 +16,8 @@ if [ "${TOKEN}" = "null" ]; then TOKEN=""; fi
 # into the file. An empty text_charset_fallback leaves Everkeep's default.
 # OAuth is on only with oauth_public_url set; oauth_private_path and
 # oauth_cimd go into it only when false (Everkeep's defaults are true).
-# Files from the chat: save_attachments and upload_links always as booleans;
+# Files from the chat: save_attachments, upload_links and download_links
+# always as booleans;
 # attachment_hosts and upload_public_url only when not empty;
 # max_attachment_mb as max_attachment_bytes. An option missing from
 # options.json (stored by an older version) or null takes its default here,
@@ -30,6 +31,7 @@ jq '{
   policy_page: {mode: "ha-ingress", port: 3101, users: (.policy_page_users // [])},
   save_attachments: (.save_attachments == true),
   upload_links: (.upload_links == true),
+  download_links: (.download_links == true),
   max_attachment_bytes: ((.max_attachment_mb // 100) * 1048576)
 }
 + (if (.text_charset_fallback // "") != "" then {text_charset_fallback: .text_charset_fallback} else {} end)
@@ -109,13 +111,14 @@ TOKEN_FILE=/data/token
 # tried again.
 TOKEN_SAVED=/data/.token-in-option
 
-# Through the Supervisor API (/addons/self/options needs no hassio_api),
-# checked by reading the option back: the return code of bashio::addon.option
-# does not carry the API result. Its stdout is an empty line; errors still
-# reach the log (bashio logs to its own descriptor).
+# Through the Supervisor API (/addons/self/options needs no hassio_api).
+# bashio::app.option returns a failure if the POST fails. Read the option
+# back to confirm the token was saved. Errors still reach the log.
 save_token_option() {
-    bashio::addon.option 'token' "${1}" > /dev/null || true
-    [ "$(bashio::addon.options | jq -r '.token // empty')" = "${1}" ]
+    # A lost response can leave the old value cached after a successful write.
+    # Bashio can exit on a cache error, so run both calls in subshells.
+    (bashio::app.option 'token' "${1}" > /dev/null) || (bashio::cache.flush_all) || true
+    [ "$(bashio::app.options | jq -r '.token // empty')" = "${1}" ]
 }
 
 # "changeme" has its own warning; the "cleared" one would be false then.
